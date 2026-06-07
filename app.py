@@ -16,7 +16,7 @@ st.set_page_config(
 st.title("📈 Stock Predictor Dashboard")
 st.markdown("Fetch real-time & historical stock data from Yahoo Finance using `yfinance`.")
 
-# ── Sidebar controls ────────────────────────────────────────────────────────
+# Sidebar controls 
 st.sidebar.header("⚙️ Controls")
 
 # Predefined popular tickers + custom input
@@ -213,7 +213,7 @@ with tabs[0]:
 
         st.divider()
 
-# ── Tab 1: Data Table ───────────────────────────────────────────────────────
+
 with tabs[1]:
     ticker_tabs = st.tabs(tickers)
     for i, ticker in enumerate(tickers):
@@ -270,7 +270,7 @@ with tabs[2]:
 
         st.divider()
 
-# ── Tab 3: Comparison ───────────────────────────────────────────────────────
+
 with tabs[3]:
     st.subheader("📊 Multi-Ticker Performance Comparison")
 
@@ -325,4 +325,3 @@ with tabs[3]:
         ))
         fig_corr.update_layout(template="plotly_dark", height=400)
         st.plotly_chart(fig_corr, use_container_width=True)
-

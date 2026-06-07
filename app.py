@@ -1,10 +1,10 @@
 import streamlit as st
 import yfinance as yf
 import pandas as pd
+import numpy as np
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from datetime import datetime, timedelta
-import ta
 
 st.set_page_config(
     page_title="Stock Predictor Dashboard",
@@ -74,18 +74,33 @@ def fetch_data(ticker, start, end, period, interval):
     if isinstance(df.columns, pd.MultiIndex):
         df.columns = df.columns.get_level_values(0)
 
-    # Technical indicators
+    # Technical indicators (pure pandas - no external ta dependency)
     close = df["Close"]
     if len(close) >= 20:
-        df["SMA_20"] = ta.trend.sma_indicator(close, window=20)
-        df["SMA_50"] = ta.trend.sma_indicator(close, window=50)
-        df["RSI"] = ta.momentum.rsi(close, window=14)
-        macd = ta.trend.MACD(close)
-        df["MACD"] = macd.macd()
-        df["MACD_Signal"] = macd.macd_signal()
-        bb = ta.volatility.BollingerBands(close, window=20)
-        df["BB_Upper"] = bb.bollinger_hband()
-        df["BB_Lower"] = bb.bollinger_lband()
+        # Simple Moving Averages
+        df["SMA_20"] = close.rolling(window=20).mean()
+        df["SMA_50"] = close.rolling(window=50).mean()
+
+        # RSI
+        delta = close.diff()
+        gain = delta.clip(lower=0)
+        loss = -delta.clip(upper=0)
+        avg_gain = gain.rolling(window=14).mean()
+        avg_loss = loss.rolling(window=14).mean()
+        rs = avg_gain / avg_loss
+        df["RSI"] = 100 - (100 / (1 + rs))
+
+        # MACD
+        ema12 = close.ewm(span=12, adjust=False).mean()
+        ema26 = close.ewm(span=26, adjust=False).mean()
+        df["MACD"] = ema12 - ema26
+        df["MACD_Signal"] = df["MACD"].ewm(span=9, adjust=False).mean()
+
+        # Bollinger Bands
+        sma20 = close.rolling(window=20).mean()
+        std20 = close.rolling(window=20).std()
+        df["BB_Upper"] = sma20 + (std20 * 2)
+        df["BB_Lower"] = sma20 - (std20 * 2)
 
     df["Daily_Return"] = close.pct_change() * 100
     df["Volume_MA"] = df["Volume"].rolling(20).mean()
